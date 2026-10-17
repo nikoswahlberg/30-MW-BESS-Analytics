@@ -7,6 +7,43 @@ The pipeline fetches real market prices, runs a physically constrained
 State-of-Charge simulation across all relevant Finnish reserve markets, and
 produces an investment model with IRR, NPV, and scenario analysis.
 
+## 2026 update: the investment case does not survive 2026 prices
+
+The published model values the battery on 2025 prices and shows a 32,5 %
+project IRR after the 20 % operational haircut. Re-running it on H1-2026
+reserve prices cuts that to about 4 %: capacity prices fell 59–78 % in a
+year, consistent with reserve-market saturation. Read the workbook and
+dashboard figures as the 2025 case.
+
+| Mean capacity price (€/MW/h) | H1 2025 | H1 2026 | Change |
+|---|---:|---:|---:|
+| FCR-N | 22,21 | 9,02 | −59,4 % |
+| FCR-D up | 13,08 | 4,55 | −65,2 % |
+| FCR-D down | 11,81 | 2,58 | −78,2 % |
+
+Selling the full 30 MW every hour in the best-paying of the three markets
+(perfect hindsight, no state-of-charge limits) would have earned €4,01 M in
+H1 2025 but €1,30 M in H1 2026, a fall of 67,5 %. Scaling the model's
+operational Year-1 revenue by that ratio (0,325) and re-running the same
+20-year DCF:
+
+| Scenario | Year-1 revenue | IRR | NPV @ 8 % | Payback |
+|---|---:|---:|---:|---:|
+| Published: 2025 prices, +3 % a year | €4,73 M | 32,5 % | €26,50 M | 3,1 y |
+| 2025 prices, no growth | €4,73 M | 29,5 % | €19,23 M | 3,2 y |
+| H1-2026 price level, no growth | €1,53 M | 4,3 % | −€2,56 M | 9,9 y |
+| H1-2026 price level, −5 % a year | €1,53 M | −3,6 % | −€5,56 M | never |
+
+Break-even Year-1 revenue at 8 % WACC with no growth is €1,91 M, about
+€5 300 per MW per month. The scaling is an order-of-magnitude check, not a
+re-simulation: it ignores state-of-charge limits, aFRR and energy-market
+revenue. The +3 % a year revenue growth assumption below is the model's
+weakest line.
+
+Reproduce with `python stress_test_2026.py`. It reuses the DCF functions in
+`data_analytics.py`; the H1-2026 prices are in `data/fcr_prices_2026H1.csv`
+(Fingrid open data, datasets 317, 318 and 283).
+
 ---
 
 ## Project Structure
@@ -17,6 +54,8 @@ bess_project/
 ├── data_retrieval_fingrid.py   # Step 1 — fetch prices, run SoC simulation, store to DB
 ├── data_analytics.py           # Step 2 — charts + 5-sheet investment Excel workbook
 ├── generate_dashboard.py       # Step 3 — one-page executive Excel dashboard
+├── stress_test_2026.py         # 2026 update — the investment case on H1-2026 prices
+├── data/fcr_prices_2026H1.csv  # H1-2026 reserve prices used by the stress test
 │
 ├── BESS_Analysis.xlsx          # Full analysis workbook (5 sheets, technical)
 ├── BESS_Dashboard.xlsx         # Executive summary dashboard (non-technical)
@@ -214,6 +253,9 @@ One-sheet overview intended for stakeholders who will not read the terminal outp
 5. **Capacity doubling** — The project has an option to double capacity to
    60 MW. This is not modelled but would benefit from significantly lower
    €/kW BOS costs on the existing site.
+
+6. **Revenue growth** — the +3 % a year assumption is contradicted by
+   2026 prices, which fell 59–78 %. See the 2026 update at the top.
 
 ---
 
