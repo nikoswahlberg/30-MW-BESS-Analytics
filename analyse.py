@@ -21,13 +21,13 @@ from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from config import (ANALYSIS_FILE, BESS_MW, BESS_MWH, INV, MAX_SOC, MIN_SOC,
-                    OPS_HAIRCUT, OUTPUT_DIR, YEAR)
+from config import (ANALYSIS_FILE, BESS_MW, BESS_MWH, CHG_EFF, DCH_EFF, INV, MAX_SOC,
+                    MIN_SOC, OPS_HAIRCUT, OUTPUT_DIR, SPOT_CHARGE_MAX, YEAR)
 from db import load_tables
 from finance import evaluate, year1_revenue
 
 # Naive benchmark strategies, shown next to the simulated strategy
-NAIVE_SPOT_THRESHOLD = 50   # €/MWh: "discharge the full 30 MW whenever spot > 50"
+NAIVE_SPOT_THRESHOLD = 50   # €/MWh: naive spot strategy discharges above this
 
 BLUE, ORANGE, GREEN_LINE = "#4682B4", "#D2691E", "#2E8B57"
 GREEN, YELLOW, RED = "375623", "7F6000", "842019"
@@ -35,11 +35,32 @@ HEADER_BLUE = "1F4E79"
 EUR = '#,##0 "€"'
 
 
+def naive_spot_revenue(spot: pd.Series) -> pd.Series:
+    """
+    Hourly net revenue of a threshold rule limited by the battery's energy:
+    discharge at full power when spot > NAIVE_SPOT_THRESHOLD while energy is
+    left, recharge at full power when spot < SPOT_CHARGE_MAX. No foresight.
+    """
+    soc = BESS_MWH * 0.50
+    revenue = []
+    for price in spot.fillna(0).to_numpy():
+        if price > NAIVE_SPOT_THRESHOLD and soc > MIN_SOC:
+            delivered = min(BESS_MW, (soc - MIN_SOC) * DCH_EFF)
+            soc -= delivered / DCH_EFF
+            revenue.append(price * delivered)
+        elif price < SPOT_CHARGE_MAX and soc < MAX_SOC:
+            bought = min(BESS_MW, (MAX_SOC - soc) / CHG_EFF)
+            soc += bought * CHG_EFF
+            revenue.append(-price * bought)
+        else:
+            revenue.append(0.0)
+    return pd.Series(revenue, index=spot.index)
+
+
 def add_benchmarks(prices: pd.DataFrame) -> pd.DataFrame:
-    """Hourly revenue of two naive strategies with no state-of-charge limits."""
+    """Hourly revenue of two naive strategies, for comparison with the simulation."""
     prices = prices.copy()
-    spot = prices["Price_Spot"].fillna(0)
-    prices["Revenue_Spot_EUR"] = (spot * BESS_MW).where(spot > NAIVE_SPOT_THRESHOLD, 0)
+    prices["Revenue_Spot_EUR"] = naive_spot_revenue(prices["Price_Spot"])
     prices["Revenue_FCR_EUR"] = prices["Price_FCR_D_UP"].fillna(0) * BESS_MW
     return prices
 
@@ -61,7 +82,7 @@ def _euro_axis(ax, fmt: str) -> None:
 def chart_hourly(prices, sim):
     fig, ax = plt.subplots(figsize=(14, 7))
     ax.plot(prices.index, prices["Revenue_Spot_EUR"] / 1000, color=BLUE, alpha=0.45, lw=0.8,
-            label=f"Spot arbitrage, naive (discharge if >€{NAIVE_SPOT_THRESHOLD}/MWh, no SoC limit)")
+            label=f"Spot arbitrage, naive (discharge >€{NAIVE_SPOT_THRESHOLD}, recharge <€{SPOT_CHARGE_MAX}/MWh)")
     ax.plot(prices.index, prices["Revenue_FCR_EUR"] / 1000, color=ORANGE, alpha=0.45, lw=0.8,
             label=f"FCR-D up, naive (full {BESS_MW} MW offered every hour)")
     ax.plot(sim.index, sim["Revenue_EUR"].clip(lower=0) / 1000, color=GREEN_LINE, alpha=0.85,

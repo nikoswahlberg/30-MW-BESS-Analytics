@@ -39,6 +39,13 @@ scaling, mFRR revenue would be overstated 5–10×.
   spot price.
 - Year-1 revenue is the simulated income **net of these charging costs**.
 
+**Benchmarks in the charts.** Two naive strategies are shown next to the
+simulation:
+
+- **Naive spot:** discharge at full power whenever spot > €50/MWh and energy
+  is left; recharge at full power whenever spot < €30/MWh.
+- **Naive FCR-D up:** offer the full 30 MW every hour, ignoring SoC.
+
 ## 2. Investment model
 
 A 20-year unlevered DCF ([`finance.py`](../finance.py)).
