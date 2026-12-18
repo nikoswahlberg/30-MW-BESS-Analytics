@@ -1,10 +1,10 @@
 # PostgreSQL for the BESS pipeline (optional; the scripts fall back to SQLite).
-# Credentials come from .env, which is never committed; see the README.
+# Credentials come from .env (copy .env.example), which is never committed.
 services:
   db:
     image: postgres:15
     container_name: bess_postgres_container
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}

@@ -1,5 +1,16 @@
+# Environments and secrets
 venv/
+.venv/
 .env
-.DS_Store
+
+# Local database (the SQLite fallback)
+*.db
+
+# Python and test caches
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# OS and Office lock files
+.DS_Store
+~$*
