@@ -45,7 +45,13 @@ def fetch_spot_prices(year: int) -> pd.DataFrame:
     print("  Spot prices (ENTSO-E)...", end=" ", flush=True)
     start = pd.Timestamp(f"{year}-01-01", tz="Europe/Helsinki")
     end = pd.Timestamp(f"{year + 1}-01-01", tz="Europe/Helsinki")
-    series = EntsoePandasClient(api_key=api_key).query_day_ahead_prices("FI", start=start, end=end)
+    try:
+        series = EntsoePandasClient(api_key=api_key).query_day_ahead_prices("FI", start=start, end=end)
+    except requests.HTTPError as e:
+        # ENTSO-E puts the API key in the URL; report the status only, never the URL.
+        status = e.response.status_code if e.response is not None else "?"
+        hint = " (API key rejected: check ENTSOE_API_KEY)" if status == 401 else ""
+        raise SystemExit(f"\nENTSO-E request failed: HTTP {status}{hint}") from None
     series = series.tz_convert("UTC").tz_localize(None).resample("1h").mean()
 
     df = series.reset_index()
