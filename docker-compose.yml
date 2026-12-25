@@ -1,4 +1,4 @@
-# PostgreSQL for the BESS pipeline (optional; the scripts fall back to SQLite).
+# PostgreSQL for the BESS pipeline (optional: set DB_TYPE=postgres in .env; the default is SQLite).
 # Credentials come from .env (copy .env.example), which is never committed.
 services:
   db:

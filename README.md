@@ -44,7 +44,7 @@ python stress_test_2026.py
 
 ```bash
 cp .env.example .env          # add your Fingrid and ENTSO-E API keys
-docker compose up -d          # optional: PostgreSQL. Without it, SQLite is used.
+docker compose up -d          # optional: PostgreSQL (DB_TYPE=postgres). Default: SQLite.
 
 python fetch_and_simulate.py  # 1. fetch prices + simulate (5–10 min, API rate limits)
 python analyse.py             # 2. charts + investment workbook

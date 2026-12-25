@@ -448,11 +448,7 @@ def fmt_kpis(r: dict) -> str:
 
 def main():
     print("BESS pipeline, step 2: analysis")
-    try:
-        prices, sim = load_tables()
-    except Exception as e:
-        raise SystemExit(f"No data in the database ({e.__class__.__name__}). "
-                         "Run fetch_and_simulate.py first.")
+    prices, sim = load_tables()
     prices = add_benchmarks(prices)
     OUTPUT_DIR.mkdir(exist_ok=True)
 

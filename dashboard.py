@@ -513,11 +513,7 @@ def build_dashboard(df_p, df_s):
 
 def main():
     print("BESS pipeline, step 3: dashboard")
-    try:
-        df_p, df_s = load_tables()
-    except Exception as e:
-        raise SystemExit(f"No data in the database ({e.__class__.__name__}). "
-                         "Run fetch_and_simulate.py first.")
+    df_p, df_s = load_tables()
     build_dashboard(add_benchmarks(df_p), df_s)
 
 
